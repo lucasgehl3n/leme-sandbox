@@ -3,7 +3,7 @@ name: leme-path
 # Só este repositório. Sem modelo pago: o rótulo "agente" abre o PR de teste.
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
   push:
     branches: [main]
 
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   pick:
-    if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'issues' && github.event.label.name == 'agente'
+    if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'issues' && ((github.event.action == 'labeled' && github.event.label.name == 'agente') || (github.event.action == 'opened' && contains(github.event.issue.body, 'leme-path:')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
