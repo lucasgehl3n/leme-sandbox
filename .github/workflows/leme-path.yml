@@ -23,9 +23,11 @@ jobs:
       - name: Abrir o PR de teste
         env:
           GH_TOKEN: ${{ github.token }}
+          LEME_GITHUB_TOKEN: ${{ secrets.LEME_GITHUB_TOKEN }}
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           set -eu
+          if [ -n "$LEME_GITHUB_TOKEN" ]; then export GH_TOKEN="$LEME_GITHUB_TOKEN"; fi
           id=$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/.*leme-path:\([A-Za-z0-9_-]*\).*/\1/p' | head -1)
           test -n "$id"
           branch="leme-path-$id"
