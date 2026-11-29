@@ -1,0 +1,54 @@
+name: leme-path
+
+# Só este repositório. Sem modelo pago: o rótulo "agente" abre o PR de teste.
+on:
+  issues:
+    types: [labeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  statuses: write
+  deployments: write
+
+jobs:
+  pick:
+    if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'issues' && github.event.label.name == 'agente'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Abrir o PR de teste
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          set -eu
+          id=$(printf '%s\n' "$ISSUE_BODY" | sed -n 's/.*leme-path:\([A-Za-z0-9_-]*\).*/\1/p' | head -1)
+          test -n "$id"
+          branch="leme-path-$id"
+          git checkout -b "$branch"
+          mkdir -p test
+          printf 'test("%s", () => { /* arquivo de teste do caminho */ });\n' "$id" > "test/leme-path.test.ts"
+          git add "test/leme-path.test.ts"
+          git -c user.name='leme-path' -c user.email='leme-path@users.noreply.github.com' commit -m "test: mudar o arquivo do caminho $id"
+          git push origin "$branch"
+          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "Teste do caminho $id" --body "$(printf 'Arquivo de teste.\n\nleme-path:%s\n' "$id")")
+          num=$(gh pr view "$url" --json number --jq .number)
+          sha=$(git rev-parse HEAD)
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${sha}" -f state=success -f context=leme-path -f description=ok >/dev/null
+          gh pr comment "$num" --body "$(printf '<!-- leme:ask -->\nMudou teste. Pode? | Pode | Não\n\nleme-path:%s\n' "$id")"
+
+  live:
+    if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Marcar no ar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" -f ref="${GITHUB_SHA}" -f environment=production -f auto_merge=false -f description=leme-path --jq .id)
+          gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" -f state=success -f environment=production -f description="No ar" >/dev/null
