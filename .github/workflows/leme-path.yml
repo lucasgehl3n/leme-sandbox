@@ -64,9 +64,6 @@ jobs:
           if [ -n "${NUM}" ]; then
             gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/reviews" -f event=APPROVE -f body="Revisão do teste." || true
           fi
-          if [ "${{ github.event_name }}" = "push" ]; then
-            gh api "repos/${GITHUB_REPOSITORY}/pulls/12/reviews" -f event=APPROVE -f body="Revisão do teste." || true
-          fi
 
   live:
     if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'push' && github.ref == 'refs/heads/main'
