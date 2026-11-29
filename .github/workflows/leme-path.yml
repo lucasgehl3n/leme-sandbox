@@ -50,5 +50,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          id=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" -f ref="${GITHUB_SHA}" -f environment=production -f auto_merge=false -f description=leme-path --jq .id)
+          id=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --raw-field ref="${GITHUB_SHA}" --raw-field environment=production --raw-field description=leme-path -F auto_merge=false --jq .id)
           gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" -f state=success -f environment=production -f description="No ar" >/dev/null
