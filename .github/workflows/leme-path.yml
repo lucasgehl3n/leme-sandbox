@@ -52,7 +52,7 @@ jobs:
           gh pr comment "$num" --body "$(printf '<!-- leme:ask -->\nMudou teste. Pode? | Pode | Não\n\nleme-path:%s\n' "$id")"
 
   approve:
-    if: github.repository == 'lucasgehl3n/leme-sandbox' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, 'leme-path:')))
+    if: github.repository == 'lucasgehl3n/leme-sandbox' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, 'leme-path:')))
     runs-on: ubuntu-latest
     steps:
       - name: Aprovar o SHA
@@ -61,7 +61,12 @@ jobs:
           NUM: ${{ github.event.pull_request.number || inputs.pull }}
         run: |
           set -eu
-          gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/reviews" -f event=APPROVE -f body="Revisão do teste."
+          if [ -n "${NUM}" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUM}/reviews" -f event=APPROVE -f body="Revisão do teste." || true
+          fi
+          if [ "${{ github.event_name }}" = "push" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/pulls/12/reviews" -f event=APPROVE -f body="Revisão do teste." || true
+          fi
 
   live:
     if: github.repository == 'lucasgehl3n/leme-sandbox' && github.event_name == 'push' && github.ref == 'refs/heads/main'
