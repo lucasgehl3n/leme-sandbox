@@ -50,5 +50,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          id=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --raw-field ref="${GITHUB_SHA}" --raw-field environment=production --raw-field description=leme-path -F auto_merge=false --jq .id)
+          payload=$(printf '%s' "{\"ref\":\"${GITHUB_SHA}\",\"environment\":\"production\",\"description\":\"leme-path\",\"auto_merge\":false,\"required_contexts\":[]}")
+          id=$(printf '%s' "$payload" | gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --jq .id --input -)
           gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses" -f state=success -f environment=production -f description="No ar" >/dev/null
